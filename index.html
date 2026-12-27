@@ -19,7 +19,7 @@ nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:8px;background:#fff;
 </style></head><body>
 <header><b><span>✚</span>Sanitet 24h</b><small style="color:#d7fffa" id="klijent">PROBA</small></header>
 <main id="m"></main>
-<nav hidden><button onclick="pocetna()">🏠 Početna</button><button onclick="kalendar()">📅 Kalendar</button><button onclick="odjava()">🚪 Odjava</button></nav>
+<nav hidden><button onclick="ucitaj()">🏠 Početna</button><button onclick="kalendar()">📅 Kalendar</button><button onclick="odjava()">🚪 Odjava</button></nav>
 <div id="prozor"><div class="k"><div id="tekst"></div><div class="red" id="dugmad"></div></div></div>
 <script>
 const $=i=>document.getElementById(i), m=$("m");
@@ -28,10 +28,10 @@ const dan=d=>new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice
 const za=n=>dan(new Date(Date.now()+n*864e5)).slice(0,11);
 let voznje=[];
 let f={}, korak=1;
-const ST={cek:"Čeka potvrdu",pot:"Potvrđeno",odb:"Odbijeno",hit:"Tražimo vozača"};
+const ST={cek:"Čeka potvrdu",pot:"Potvrđeno",odb:"Odbijeno",hit:"Poslato vozačima"};
 
 function prozor(html,dugmad){$("tekst").innerHTML=html;$("dugmad").replaceChildren(...dugmad.map(([t,fn,kl])=>{const b=document.createElement("button");b.textContent=t;b.className=kl||"";b.onclick=()=>{$("prozor").style.display="none";fn&&fn()};return b}));$("prozor").style.display="grid"}
-const kartica=(v,i)=>`<div class="k"><span class="s ${v.st==="hit"?"odb":v.st}">${ST[v.st]}</span><b>${esc(v.kada.slice(8,10)+"."+v.kada.slice(5,7)+". u "+v.kada.slice(11))}</b><br>${esc(v.ime)}<br><small>${esc(v.od)} → ${esc(v.do)}</small><br><button onclick="ponovi(${i})">🔁 Ponovi vožnju</button></div>`;
+const kartica=(v,i)=>`<div class="k"><span class="s ${v.st==="hit"?"odb":v.st}">${ST[v.st]}</span><b>${esc(v.kada.slice(8,10)+"."+v.kada.slice(5,7)+". u "+v.kada.slice(11))}</b><br>${esc(v.ime)}<br><small>${esc(v.od)} → ${esc(v.do)}</small><br>${v.razlog?`<small class="g">Razlog: ${esc(v.razlog)}</small><br>`:""}<button onclick="ponovi(${i})">🔁 Ponovi vožnju</button></div>`;
 
 function pocetna(){m.innerHTML=`<div class="k"><b>1. Zakažite → 2. Mi potvrdimo → 3. Dolazimo</b></div>
 <button class="v" onclick="nova()">➕ Zakaži vožnju<small>za sutra ili kasnije</small></button>
@@ -75,8 +75,12 @@ if(g){$("gr").textContent=g;return}
 if(!h&&korak<3){korak++;forma();scrollTo(0,0);return}
 prozor(`<h2>${h?"Da li ste sigurni?":"Proverite pa pošaljite"}</h2><p><b>${esc(f.ime)}</b><br>${h?"ODMAH":esc(datumSr(f.kada.slice(0,10))+" u "+f.kada.slice(11))}<br>${esc(f.od)} → ${esc(f.do)}${f.povratak?"<br>+ povratak":""}<br>Pratilac: ${esc(f.tel2)}<br>${esc([...f.op,...f.up].join(", "))}<br>${esc(f.nap)}</p>`,
 [["Izmeni"],[h?"Da, šalji":"Pošalji zahtev",posalji,h?"h":"v"]])}
-function posalji(){voznje.unshift({...f,kada:f.hitno?dan(new Date()):f.kada,st:f.hitno?"hit":"cek"});pocetna();
-prozor(`<h2>PROBA: zahtev NIJE poslat</h2><p class="g">Slanje još nije povezano.</p><p>${f.hitno?"Tražimo vozača.":"<b>Vožnja još nije potvrđena.</b> Status ćete videti na početnoj."}</p>`,[["U redu"]])}
+let salje=false;
+async function posalji(){if(salje)return;salje=true;const hitno=f.hitno;let r;
+try{r=await zovi({akcija:"zahtev-novi",token:token(),hitno,kada:f.kada,podaci:f})}catch(e){r={greska:"Nema veze. Zahtev možda nije poslat, pozovite nas."}}
+salje=false;if(!r.ok)return prozor(`<h2>❌ Nije poslato</h2><p>${esc(r.greska)}</p>`,[["U redu"]]);
+await ucitaj();
+prozor(`<h2>✅ Zahtev poslat</h2><p>${hitno?"Poslato je vozačima. Ako vas niko ne pozove za 5 minuta, pozovite nas.":"<b>Vožnja još nije potvrđena.</b> Status ćete videti na početnoj."}</p>`,[["U redu"]])}
 
 function kalendar(mes=new Date()){const g=mes.getFullYear(),mm=mes.getMonth(),prazno=(new Date(g,mm,1).getDay()+6)%7,br=new Date(g,mm+1,0).getDate();
 m.innerHTML=`<div class="red" style="margin:0 0 10px"><button id="pre">‹</button><button style="flex:3">${mm+1}. ${g}.</button><button id="posle">›</button></div><div class="k kal">${["P","U","S","Č","P","S","N"].map(d=>`<b>${d}</b>`).join("")}${"<span></span>".repeat(prazno)}</div><div id="dan"></div>`;
@@ -87,7 +91,11 @@ const API="https://sanitet.hornybushman.workers.dev/";
 let klijent={};
 const zovi=d=>fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(d)}).then(r=>r.json());
 function udjiKao(r){klijent=r.klijent;try{localStorage.setItem("token",r.token)}catch(e){}
-$("klijent").textContent=klijent.naziv+" · PROBA";document.querySelector("nav").hidden=false;pocetna()}
+$("klijent").textContent=klijent.naziv;document.querySelector("nav").hidden=false;ucitaj()}
+const token=()=>{try{return localStorage.getItem("token")}catch(e){return ""}};
+async function ucitaj(){try{const r=await zovi({akcija:"zahtev-moji",token:token()});if(!r.ok)return prijava();
+voznje=r.lista.map(z=>({...z.podaci,kada:z.kada,razlog:z.razlog,st:z.status==="ceka"?"cek":z.status==="odbijeno"?"odb":z.hitno?"hit":"pot"}))}
+catch(e){prozor("<p>Nema veze sa serverom.</p>",[["U redu"]])}pocetna()}
 function prijava(){document.querySelector("nav").hidden=true;
 m.innerHTML=`<h2>Prijava</h2><div class="k"><label>Korisničko ime<input id="ko" autocomplete="username" autocapitalize="none"></label>
 <label>Lozinka<input id="loz" type="password" autocomplete="current-password"></label><p class="g" id="gr"></p>
