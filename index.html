@@ -1,0 +1,87 @@
+<!doctype html><html lang="sr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Sanitet 24h</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f7f8;color:#12333a;font:17px/1.4 system-ui,sans-serif}
+header{background:linear-gradient(120deg,#0f766e,#14a89a);color:#fff;padding:16px;display:flex;justify-content:space-between;align-items:center}
+header b{font-size:22px}header b span{background:#fff;color:#dc2626;border-radius:8px;padding:0 8px;margin-right:8px}
+main{max-width:560px;margin:auto;padding:16px 16px 90px}h2{margin:8px 0 12px}
+.k{background:#fff;border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 2px 10px #0f766e14}
+button{font:inherit;font-weight:700;border:0;border-radius:14px;padding:14px;cursor:pointer;background:#e2eeee;color:#0f5e57}
+.v{width:100%;background:#0f766e;color:#fff;font-size:20px;padding:20px;margin-bottom:10px}.h{width:100%;background:#dc2626;color:#fff;margin-bottom:8px}
+label{display:block;font-weight:600;margin:10px 0 4px}input,textarea{width:100%;font:inherit;padding:12px;border:1px solid #c7d9da;border-radius:12px;background:#fbfdfd}
+.c{display:grid;grid-template-columns:1fr 1fr;gap:8px}.c label{margin:0;border:2px solid #d5e4e4;border-radius:12px;padding:12px;display:flex;gap:8px;align-items:center}
+.c label:has(:checked){border-color:#0f766e;background:#e6f5f3}.c input{width:auto}
+.s{float:right;font-size:13px;border-radius:20px;padding:3px 10px;font-weight:700}.cek{background:#fef3c7;color:#92400e}.pot{background:#dcfce7;color:#166534}.odb{background:#fee2e2;color:#991b1b}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:8px;background:#fff;padding:10px;box-shadow:0 -2px 10px #0002}nav button{flex:1}
+.kal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}.kal button{padding:10px 0;background:#f3f7f8}.kal .ima{background:#0f766e;color:#fff}
+.red{display:flex;gap:8px;margin-top:14px}.red button{flex:1}.g{color:#dc2626;font-weight:700}.cip{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.cip button{padding:10px 12px;font-size:15px}.cip .da{background:#0f766e;color:#fff}.v small,.h small{display:block;font-size:14px;font-weight:400;color:#fff}small{color:#5b777c}
+#prozor{position:fixed;inset:0;background:#0008;display:none;place-items:center;padding:20px;z-index:2}#prozor .k{max-width:420px;width:100%}
+</style></head><body>
+<header><b><span>✚</span>Sanitet 24h</b><small style="color:#d7fffa">Dom „Primer“ · PROBA</small></header>
+<main id="m"></main>
+<nav><button onclick="pocetna()">🏠 Početna</button><button onclick="kalendar()">📅 Kalendar</button></nav>
+<div id="prozor"><div class="k"><div id="tekst"></div><div class="red" id="dugmad"></div></div></div>
+<script>
+const $=i=>document.getElementById(i), m=$("m");
+const esc=t=>String(t??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const dan=d=>new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,16);
+const za=n=>dan(new Date(Date.now()+n*864e5)).slice(0,11);
+let voznje=[{ime:"Pacijent A",kada:za(2)+"09:00",od:"Dom „Primer“",do:"KBC Zemun",st:"pot"},{ime:"Pacijent B",kada:za(4)+"11:30",od:"Dom „Primer“",do:"VMA",st:"cek"}];
+let f={}, korak=1;
+const ST={cek:"Čeka potvrdu",pot:"Potvrđeno",odb:"Odbijeno",hit:"Tražimo vozača"};
+
+function prozor(html,dugmad){$("tekst").innerHTML=html;$("dugmad").replaceChildren(...dugmad.map(([t,fn,kl])=>{const b=document.createElement("button");b.textContent=t;b.className=kl||"";b.onclick=()=>{$("prozor").style.display="none";fn&&fn()};return b}));$("prozor").style.display="grid"}
+const kartica=(v,i)=>`<div class="k"><span class="s ${v.st==="hit"?"odb":v.st}">${ST[v.st]}</span><b>${esc(v.kada.slice(8,10)+"."+v.kada.slice(5,7)+". u "+v.kada.slice(11))}</b><br>${esc(v.ime)}<br><small>${esc(v.od)} → ${esc(v.do)}</small><br><button onclick="ponovi(${i})">🔁 Ponovi vožnju</button></div>`;
+
+function pocetna(){m.innerHTML=`<div class="k"><b>1. Zakažite → 2. Mi potvrdimo → 3. Dolazimo</b></div>
+<button class="v" onclick="nova()">➕ Zakaži vožnju<small>za sutra ili kasnije</small></button>
+<button class="h" onclick="nova(true)">🚨 Hitan transport<small>vozilo nam treba odmah</small></button>
+<p class="g">Ako je život ugrožen, zovite 194.</p><h2>Predstojeće vožnje</h2>`+voznje.map(kartica).join("")}
+function nova(hitno){f={hitno,od:"Dom „Primer“",op:[],up:[]};korak=1;forma()}
+function ponovi(i){f={...voznje[i],kada:"",hitno:false,op:voznje[i].op||[],up:voznje[i].up||[]};korak=1;forma()}
+
+const polje=(k,naziv,tip="text")=>`<label>${naziv}<input data-k="${k}" type="${tip}" value="${esc(f[k])}" ${k==="kada"?`min="${dan(new Date(Date.now()+864e5))}"`:""}></label>`;
+const kvadr=(k,lista)=>`<div class="c">${lista.map(x=>`<label><input type="checkbox" data-l="${k}" value="${x}" ${f[k].includes(x)?"checked":""}>${x}</label>`).join("")}</div>`;
+const OPREMA=["🫁 Kiseonik","🛏️ Ležeći","♿ Kolica","🪑 Sedeći","🧑‍⚕️ Medicinska pratnja","🪜 Nošenje po stepenicama"];
+const UPOZ=["🩸 Šećerna bolest","⚡ Epilepsija","⚠️ Alergije","🦠 Zarazna bolest","🧠 Demencija"];
+const SATI=["07:00","08:00","09:00","10:00","11:00","12:00","13:00","14:00","15:00","16:00"];
+const MESTA=["Urgentni centar, Pasterova 2","VMA, Crnotravska 17","KBC Zemun, Vukova 9","KBC Zvezdara, Dimitrija Tucovića 161","KBC Bežanijska kosa"];
+const cipovi=(sta,lista,izabran)=>`<div class="cip">${lista.map(([t,v])=>`<button type="button" data-${sta}="${esc(v)}" class="${v===izabran?"da":""}">${esc(t)}</button>`).join("")}</div>`;
+const datumSr=d=>d?d.split("-").reverse().join("."):"";
+function uIso(t){const x=t.trim().match(/^(\d{1,2})[.,\/ -]\s*(\d{1,2})[.,\/ -]\s*(\d{4})\.?$/);if(!x)return "";
+const d=new Date(x[3],x[2]-1,x[1]);return d.getDate()==x[1]&&d.getMonth()==x[2]-1?dan(d).slice(0,10):""}
+function termin(){const d=(f.kada||"").slice(0,10),sat=(f.kada||"").slice(11),s1=za(1).slice(0,10),s2=za(2).slice(0,10);
+return `<label>Kog dana?</label>${cipovi("dan",[["Sutra",s1],["Prekosutra",s2]],d)}<input type="text" id="datum" inputmode="decimal" placeholder="Drugi dan: dan.mesec.godina (npr. 15.01.2027)" value="${datumSr(d)}"><label>U koliko sati?</label>${cipovi("sat",SATI.map(x=>[x,x]),sat)}<input type="time" id="sat" value="${sat}"><small>Najmanje 24h unapred.</small>`}
+function postaviTermin(d,sat){sacuvaj();f.kada=(d||"")+"T"+(sat||"");forma()}
+function veziDugmad(){
+m.querySelectorAll("[data-dan]").forEach(b=>b.onclick=()=>postaviTermin(b.dataset.dan,(f.kada||"").slice(11)));
+m.querySelectorAll("[data-sat]").forEach(b=>b.onclick=()=>postaviTermin((f.kada||"").slice(0,10),b.dataset.sat));
+m.querySelectorAll("[data-mesto]").forEach(b=>b.onclick=()=>{sacuvaj();f.do=b.dataset.mesto;forma()});
+if($("datum")){$("datum").onchange=e=>{const d=uIso(e.target.value);postaviTermin(d,$("sat").value);if(!d)$("gr").textContent="Upišite datum kao dan.mesec.godina, npr. 15.01.2027."};$("sat").onchange=e=>postaviTermin(uIso($("datum").value),e.target.value)}}
+const deo1=()=>(f.hitno?"":termin())+polje("od","Adresa polaska")+`<label>Kuda?</label>`+cipovi("mesto",MESTA.map(x=>[x.split(",")[0],x]),f.do)+polje("do","Odredište (ili upišite drugu adresu)")+(f.hitno?"":`<div class="c" style="margin-top:12px"><label><input type="checkbox" id="pov" ${f.povratak?"checked":""}>Povratna vožnja</label></div>`);
+const deo2=()=>polje("ime","Ime i prezime pacijenta")+polje("tel","Telefon pacijenta (ako ima)","tel")+polje("osoba","Koga da zovemo? (pratilac ili sestra)")+polje("tel2","Njegov / njen telefon *","tel");
+const deo3=()=>`<label>Šta sanitet mora da ima</label>${kvadr("op",OPREMA)}<label>Upozorenja za ekipu</label>${kvadr("up",UPOZ)}<label>Kratka napomena<textarea data-k="nap" maxlength="200" placeholder="Npr. alergija na penicilin, kiseonik 3 L/min">${esc(f.nap)}</textarea></label>`;
+
+function forma(){const h=f.hitno;
+m.innerHTML=`<h2>${h?"🚨 Hitan transport":["Kada i gde","Pacijent","Oprema"].map((n,i)=>i===korak-1?"● "+n:n).join(" → ")}</h2><div class="k">${h?deo1()+deo2()+deo3():[deo1,deo2,deo3][korak-1]()}</div><p class="g" id="gr"></p>
+<div class="red"><button onclick="sacuvaj();${!h&&korak>1?"korak--;forma()":"pocetna()"}">← Nazad</button><button class="${h?"h":"v"}" style="margin:0" onclick="dalje()">${h?"POŠALJI HITNO":korak<3?"Dalje →":"Pregled"}</button></div>`;veziDugmad()}
+function sacuvaj(){m.querySelectorAll("[data-k]").forEach(e=>f[e.dataset.k]=e.value.trim());
+for(const k of ["op","up"]){if(m.querySelector(`[data-l=${k}]`))f[k]=[...m.querySelectorAll(`[data-l=${k}]:checked`)].map(e=>e.value)}
+if($("pov"))f.povratak=$("pov").checked}
+function dalje(){sacuvaj();const h=f.hitno;let g="";
+if(h||korak===1){if(!h&&(f.kada||"").length<16)g="Izaberite dan i sat.";else if(!h&&new Date(f.kada)<Date.now()+864e5)g="Termin mora biti najmanje 24h od sada. Izaberite kasniji sat ili dan.";else if(!f.od||!f.do)g="Upišite polazak i odredište."}
+if(!g&&(h||korak===2)&&(!f.ime||!/^\+?[\d\s\/-]{8,}$/.test(f.tel2||"")))g="Upišite ime pacijenta i ispravan telefon pratioca.";
+if(g){$("gr").textContent=g;return}
+if(!h&&korak<3){korak++;forma();scrollTo(0,0);return}
+prozor(`<h2>${h?"Da li ste sigurni?":"Proverite pa pošaljite"}</h2><p><b>${esc(f.ime)}</b><br>${h?"ODMAH":esc(datumSr(f.kada.slice(0,10))+" u "+f.kada.slice(11))}<br>${esc(f.od)} → ${esc(f.do)}${f.povratak?"<br>+ povratak":""}<br>Pratilac: ${esc(f.tel2)}<br>${esc([...f.op,...f.up].join(", "))}<br>${esc(f.nap)}</p>`,
+[["Izmeni"],[h?"Da, šalji":"Pošalji zahtev",posalji,h?"h":"v"]])}
+function posalji(){voznje.unshift({...f,kada:f.hitno?dan(new Date()):f.kada,st:f.hitno?"hit":"cek"});pocetna();
+prozor(`<h2>✅ Zahtev poslat</h2><p>${f.hitno?"Tražimo vozača.":"<b>Vožnja još nije potvrđena.</b> Status ćete videti na početnoj."}</p>`,[["U redu"]])}
+
+function kalendar(mes=new Date()){const g=mes.getFullYear(),mm=mes.getMonth(),prazno=(new Date(g,mm,1).getDay()+6)%7,br=new Date(g,mm+1,0).getDate();
+m.innerHTML=`<div class="red" style="margin:0 0 10px"><button id="pre">‹</button><button style="flex:3">${mm+1}. ${g}.</button><button id="posle">›</button></div><div class="k kal">${["P","U","S","Č","P","S","N"].map(d=>`<b>${d}</b>`).join("")}${"<span></span>".repeat(prazno)}</div><div id="dan"></div>`;
+for(let d=1;d<=br;d++){const kljuc=`${g}-${String(mm+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`,b=document.createElement("button"),lista=voznje.map((v,i)=>[v,i]).filter(([v])=>v.kada.startsWith(kljuc));
+b.textContent=d;if(lista.length)b.className="ima";b.onclick=()=>$("dan").innerHTML=lista.map(([v,i])=>kartica(v,i)).join("")||"<p>Nema vožnji tog dana.</p>";m.querySelector(".kal").append(b)}
+$("pre").onclick=()=>kalendar(new Date(g,mm-1,1));$("posle").onclick=()=>kalendar(new Date(g,mm+1,1))}
+pocetna();
+</script></body></html>
