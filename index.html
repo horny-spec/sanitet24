@@ -12,21 +12,21 @@ label{display:block;font-weight:600;margin:10px 0 4px}input,textarea{width:100%;
 .c{display:grid;grid-template-columns:1fr 1fr;gap:8px}.c label{margin:0;border:2px solid #d5e4e4;border-radius:12px;padding:12px;display:flex;gap:8px;align-items:center}
 .c label:has(:checked){border-color:#0f766e;background:#e6f5f3}.c input{width:auto}
 .s{float:right;font-size:13px;border-radius:20px;padding:3px 10px;font-weight:700}.cek{background:#fef3c7;color:#92400e}.pot{background:#dcfce7;color:#166534}.odb{background:#fee2e2;color:#991b1b}
-nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:8px;background:#fff;padding:10px;box-shadow:0 -2px 10px #0002}nav button{flex:1}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:8px;background:#fff;padding:10px;box-shadow:0 -2px 10px #0002}nav button{flex:1}nav[hidden]{display:none}
 .kal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}.kal button{padding:10px 0;background:#f3f7f8}.kal .ima{background:#0f766e;color:#fff}
 .red{display:flex;gap:8px;margin-top:14px}.red button{flex:1}.g{color:#dc2626;font-weight:700}.cip{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.cip button{padding:10px 12px;font-size:15px}.cip .da{background:#0f766e;color:#fff}.v small,.h small{display:block;font-size:14px;font-weight:400;color:#fff}small{color:#5b777c}
 #prozor{position:fixed;inset:0;background:#0008;display:none;place-items:center;padding:20px;z-index:2}#prozor .k{max-width:420px;width:100%}
 </style></head><body>
-<header><b><span>✚</span>Sanitet 24h</b><small style="color:#d7fffa">Dom „Primer“ · PROBA</small></header>
+<header><b><span>✚</span>Sanitet 24h</b><small style="color:#d7fffa" id="klijent">PROBA</small></header>
 <main id="m"></main>
-<nav><button onclick="pocetna()">🏠 Početna</button><button onclick="kalendar()">📅 Kalendar</button></nav>
+<nav hidden><button onclick="pocetna()">🏠 Početna</button><button onclick="kalendar()">📅 Kalendar</button><button onclick="odjava()">🚪 Odjava</button></nav>
 <div id="prozor"><div class="k"><div id="tekst"></div><div class="red" id="dugmad"></div></div></div>
 <script>
 const $=i=>document.getElementById(i), m=$("m");
 const esc=t=>String(t??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const dan=d=>new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,16);
 const za=n=>dan(new Date(Date.now()+n*864e5)).slice(0,11);
-let voznje=[{ime:"Pacijent A",kada:za(2)+"09:00",od:"Dom „Primer“",do:"KBC Zemun",st:"pot"},{ime:"Pacijent B",kada:za(4)+"11:30",od:"Dom „Primer“",do:"VMA",st:"cek"}];
+let voznje=[];
 let f={}, korak=1;
 const ST={cek:"Čeka potvrdu",pot:"Potvrđeno",odb:"Odbijeno",hit:"Tražimo vozača"};
 
@@ -37,7 +37,7 @@ function pocetna(){m.innerHTML=`<div class="k"><b>1. Zakažite → 2. Mi potvrdi
 <button class="v" onclick="nova()">➕ Zakaži vožnju<small>za sutra ili kasnije</small></button>
 <button class="h" onclick="nova(true)">🚨 Hitan transport<small>vozilo nam treba odmah</small></button>
 <p class="g">Ako je život ugrožen, zovite 194.</p><h2>Predstojeće vožnje</h2>`+voznje.map(kartica).join("")}
-function nova(hitno){f={hitno,od:"Dom „Primer“",op:[],up:[]};korak=1;forma()}
+function nova(hitno){if(klijent.istekla)return prozor("<p>Pretplata je istekla. Pozovite nas.</p>",[["U redu"]]);f={hitno,od:klijent.adresa||klijent.naziv,op:[],up:[]};korak=1;forma()}
 function ponovi(i){f={...voznje[i],kada:"",hitno:false,op:voznje[i].op||[],up:voznje[i].up||[]};korak=1;forma()}
 
 const polje=(k,naziv,tip="text")=>`<label>${naziv}<input data-k="${k}" type="${tip}" value="${esc(f[k])}" ${k==="kada"?`min="${dan(new Date(Date.now()+864e5))}"`:""}></label>`;
@@ -76,12 +76,28 @@ if(!h&&korak<3){korak++;forma();scrollTo(0,0);return}
 prozor(`<h2>${h?"Da li ste sigurni?":"Proverite pa pošaljite"}</h2><p><b>${esc(f.ime)}</b><br>${h?"ODMAH":esc(datumSr(f.kada.slice(0,10))+" u "+f.kada.slice(11))}<br>${esc(f.od)} → ${esc(f.do)}${f.povratak?"<br>+ povratak":""}<br>Pratilac: ${esc(f.tel2)}<br>${esc([...f.op,...f.up].join(", "))}<br>${esc(f.nap)}</p>`,
 [["Izmeni"],[h?"Da, šalji":"Pošalji zahtev",posalji,h?"h":"v"]])}
 function posalji(){voznje.unshift({...f,kada:f.hitno?dan(new Date()):f.kada,st:f.hitno?"hit":"cek"});pocetna();
-prozor(`<h2>✅ Zahtev poslat</h2><p>${f.hitno?"Tražimo vozača.":"<b>Vožnja još nije potvrđena.</b> Status ćete videti na početnoj."}</p>`,[["U redu"]])}
+prozor(`<h2>PROBA: zahtev NIJE poslat</h2><p class="g">Slanje još nije povezano.</p><p>${f.hitno?"Tražimo vozača.":"<b>Vožnja još nije potvrđena.</b> Status ćete videti na početnoj."}</p>`,[["U redu"]])}
 
 function kalendar(mes=new Date()){const g=mes.getFullYear(),mm=mes.getMonth(),prazno=(new Date(g,mm,1).getDay()+6)%7,br=new Date(g,mm+1,0).getDate();
 m.innerHTML=`<div class="red" style="margin:0 0 10px"><button id="pre">‹</button><button style="flex:3">${mm+1}. ${g}.</button><button id="posle">›</button></div><div class="k kal">${["P","U","S","Č","P","S","N"].map(d=>`<b>${d}</b>`).join("")}${"<span></span>".repeat(prazno)}</div><div id="dan"></div>`;
 for(let d=1;d<=br;d++){const kljuc=`${g}-${String(mm+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`,b=document.createElement("button"),lista=voznje.map((v,i)=>[v,i]).filter(([v])=>v.kada.startsWith(kljuc));
 b.textContent=d;if(lista.length)b.className="ima";b.onclick=()=>$("dan").innerHTML=lista.map(([v,i])=>kartica(v,i)).join("")||"<p>Nema vožnji tog dana.</p>";m.querySelector(".kal").append(b)}
 $("pre").onclick=()=>kalendar(new Date(g,mm-1,1));$("posle").onclick=()=>kalendar(new Date(g,mm+1,1))}
-pocetna();
+const API="https://sanitet.hornybushman.workers.dev/";
+let klijent={};
+const zovi=d=>fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(d)}).then(r=>r.json());
+function udjiKao(r){klijent=r.klijent;try{localStorage.setItem("token",r.token)}catch(e){}
+$("klijent").textContent=klijent.naziv+" · PROBA";document.querySelector("nav").hidden=false;pocetna()}
+function prijava(){document.querySelector("nav").hidden=true;
+m.innerHTML=`<h2>Prijava</h2><div class="k"><label>Korisničko ime<input id="ko" autocomplete="username" autocapitalize="none"></label>
+<label>Lozinka<input id="loz" type="password" autocomplete="current-password"></label><p class="g" id="gr"></p>
+<button class="v" id="udji" style="margin:0">Prijavi se</button></div>`;
+const udji=async()=>{$("gr").textContent="Proveravam...";
+try{const r=await zovi({akcija:"prijava",ko:$("ko").value,lozinka:$("loz").value});if(!r.ok){$("gr").textContent=r.greska;return}udjiKao(r)}
+catch(e){$("gr").textContent="Nema veze, pokušajte ponovo."}};
+$("udji").onclick=udji;$("loz").onkeydown=e=>{if(e.key==="Enter")udji()}}
+function odjava(){try{localStorage.removeItem("token")}catch(e){}location.reload()}
+async function start(){let t;try{t=localStorage.getItem("token")}catch(e){}
+if(t){try{const r=await zovi({akcija:"sesija",token:t});if(r.ok)return udjiKao(r)}catch(e){}}prijava()}
+start();
 </script></body></html>
