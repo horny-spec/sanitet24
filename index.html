@@ -36,7 +36,7 @@ const kartica=(v,i)=>`<div class="k"><span class="s ${v.st==="hit"?"odb":v.st}">
 function pocetna(){m.innerHTML=`<div class="k"><b>1. Zakažite → 2. Mi potvrdimo → 3. Dolazimo</b></div>
 <button class="v" onclick="nova()">➕ Zakaži vožnju<small>za sutra ili kasnije</small></button>
 <button class="h" onclick="nova(true)">🚨 Hitan transport<small>vozilo nam treba odmah</small></button>
-<p class="g">Ako je život ugrožen, zovite 194.</p><h2>Predstojeće vožnje</h2>`+voznje.map(kartica).join("")}
+<p class="g">Ako je život ugrožen, zovite 194.</p><h2>Predstojeće vožnje</h2><p><small id="provera">v2 · status se sam osvežava</small></p>`+voznje.map(kartica).join("")}
 function nova(hitno){if(klijent.istekla)return prozor("<p>Pretplata je istekla. Pozovite nas.</p>",[["U redu"]]);f={hitno,od:klijent.adresa||klijent.naziv,op:[],up:[]};korak=1;forma()}
 function ponovi(i){f={...voznje[i],kada:"",hitno:false,op:voznje[i].op||[],up:voznje[i].up||[]};korak=1;forma()}
 
@@ -113,10 +113,12 @@ async function tihoOsvezi(){
 const naPocetnoj=()=>[...m.querySelectorAll("h2")].some(h=>h.textContent==="Predstojeće vožnje");
 if(document.hidden||!naPocetnoj())return;
 try{const r=await zovi({akcija:"zahtev-moji",token:token()});if(!r.ok||!naPocetnoj())return;
-const novo=JSON.stringify(r.lista.map(z=>[z.id,z.status,z.razlog]));if(novo===otisakListe)return;otisakListe=novo;
+const novo=JSON.stringify(r.lista.map(z=>[z.id,z.status,z.razlog]));const p=$("provera");if(p)p.textContent="v2 · provereno u "+new Date().toLocaleTimeString("sr-Latn-RS");
+if(novo===otisakListe)return;otisakListe=novo;
 voznje=r.lista.map(z=>({...z.podaci,kada:z.kada,razlog:z.razlog,st:z.status==="ceka"?"cek":z.status==="odbijeno"?"odb":z.hitno?"hit":"pot"}));
-const y=scrollY;pocetna();scrollTo(0,y)}catch(e){}}
-setInterval(tihoOsvezi,15000);
+const y=scrollY,t=$("provera").textContent;pocetna();$("provera").textContent=t;scrollTo(0,y)}
+catch(e){const p=$("provera");if(p)p.textContent="v2 · nema veze sa serverom"}}
+setInterval(tihoOsvezi,10000);
 document.addEventListener("visibilitychange",tihoOsvezi);
 start();
 </script></body></html>
