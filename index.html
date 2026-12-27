@@ -107,5 +107,16 @@ $("udji").onclick=udji;$("loz").onkeydown=e=>{if(e.key==="Enter")udji()}}
 function odjava(){try{localStorage.removeItem("token")}catch(e){}location.reload()}
 async function start(){let t;try{t=localStorage.getItem("token")}catch(e){}
 if(t){try{const r=await zovi({akcija:"sesija",token:t});if(r.ok)return udjiKao(r)}catch(e){}}prijava()}
+// Status se sam osvežava dok je otvorena početna
+let otisakListe="";
+async function tihoOsvezi(){
+const naPocetnoj=()=>[...m.querySelectorAll("h2")].some(h=>h.textContent==="Predstojeće vožnje");
+if(document.hidden||!naPocetnoj())return;
+try{const r=await zovi({akcija:"zahtev-moji",token:token()});if(!r.ok||!naPocetnoj())return;
+const novo=JSON.stringify(r.lista.map(z=>[z.id,z.status,z.razlog]));if(novo===otisakListe)return;otisakListe=novo;
+voznje=r.lista.map(z=>({...z.podaci,kada:z.kada,razlog:z.razlog,st:z.status==="ceka"?"cek":z.status==="odbijeno"?"odb":z.hitno?"hit":"pot"}));
+const y=scrollY;pocetna();scrollTo(0,y)}catch(e){}}
+setInterval(tihoOsvezi,15000);
+document.addEventListener("visibilitychange",tihoOsvezi);
 start();
 </script></body></html>
