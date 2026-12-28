@@ -16,6 +16,20 @@ nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:8px;background:#fff;
 .sug{border:1px solid #c7d9da;border-radius:12px;background:#fff}.sug div{padding:10px;border-bottom:1px solid #eee;cursor:pointer}.kal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}.kal button{padding:10px 0;background:#f3f7f8}.kal .ima{background:#0f766e;color:#fff}
 .red{display:flex;gap:8px;margin-top:14px}.red button{flex:1}.g{color:#dc2626;font-weight:700}.cip{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.cip button{padding:10px 12px;font-size:15px}.cip .da{background:#0f766e;color:#fff}.v small,.h small{display:block;font-size:14px;font-weight:400;color:#fff}small{color:#5b777c}
 #prozor{position:fixed;inset:0;background:#0008;display:none;place-items:center;padding:20px;z-index:2}#prozor .k{max-width:420px;width:100%}
+
+/* zbijeniji izgled */
+body{font-size:16px}header{padding:10px 16px}header b{font-size:19px}main{max-width:760px;padding:12px 12px 80px}h2{font-size:18px}
+.k{padding:12px;margin-bottom:8px;border-radius:12px}button{padding:9px 12px;border-radius:10px}
+input,textarea{padding:9px 10px;border-radius:9px}label{margin:8px 0 3px;font-size:14px}
+.dugmad{display:grid;grid-template-columns:1fr 1fr;gap:8px}.dugmad button{margin:0;width:100%;font-size:17px;padding:14px 8px}
+.sos{font-size:13px;color:#991b1b;background:#fee2e2;border-radius:8px;padding:6px 10px;margin:8px 0;text-align:center}
+.tabovi{display:flex;gap:6px;margin:10px 0}.tabovi button{flex:1}.tabovi .da{background:#0f766e;color:#fff}
+details.k{padding:0}details summary{list-style:none;cursor:pointer;padding:10px 12px}details summary::-webkit-details-marker{display:none}
+details .telo{border-top:1px solid #e2eeee;padding:8px 12px 12px}.telo button{font-size:14px;margin-top:6px}
+.c{display:flex;flex-wrap:wrap;gap:6px}.c label{border-width:1px;border-radius:20px;padding:6px 11px;font-weight:500}.c input{position:absolute;opacity:0}
+.c label:has(:checked){background:#0f766e;color:#fff}
+@media(min-width:700px){.f{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;align-items:start}}
+nav{padding:6px;justify-content:center}nav button{max-width:200px}
 </style></head><body>
 <header><b><span>✚</span>Sanitet 24h</b><small style="color:#d7fffa" id="klijent">PROBA</small></header>
 <main id="m"></main>
@@ -31,12 +45,20 @@ let f={}, korak=1;
 const ST={cek:"Čeka potvrdu",pot:"Potvrđeno",odb:"Odbijeno",hit:"Poslato vozačima",pre:"🚑 Vozač preuzeo",zav:"Završeno",otk:"Otkazano"};
 
 function prozor(html,dugmad){$("tekst").innerHTML=html;$("dugmad").replaceChildren(...dugmad.map(([t,fn,kl])=>{const b=document.createElement("button");b.textContent=t;b.className=kl||"";b.onclick=()=>{$("prozor").style.display="none";fn&&fn()};return b}));$("prozor").style.display="grid"}
-const kartica=(v,i)=>`<div class="k"><span class="s ${v.st==="hit"?"odb":v.st}">${ST[v.st]}</span><b>${esc(v.kada.slice(8,10)+"."+v.kada.slice(5,7)+". u "+v.kada.slice(11))}</b><br>${esc(v.ime)}<br><small>${esc(v.od)} → ${esc(v.do)}</small><br>${v.razlog?`<small class="g">Razlog: ${esc(v.razlog)}</small><br>`:""}<button onclick="ponovi(${i})">🔁 Ponovi</button> ${["cek","pot","hit","pre"].includes(v.st)?`<button onclick="radnja('zahtev-otkazi',${v.id},'Otkazati vožnju?')">✖ Otkaži</button>`:`<button onclick="radnja('zahtev-sakrij',${v.id},'Obrisati iz liste?')">🗑 Obriši</button>`}</div>`;
+let tab="nove";const otvorene=new Set();
+const kratko=k=>k.slice(8,10)+"."+k.slice(5,7)+". "+k.slice(11);
+const kartica=(v,i)=>`<details class="k" data-id="${v.id}" ${otvorene.has(String(v.id))?"open":""}><summary><span class="s ${v.st==="hit"?"odb":v.st}">${ST[v.st]}</span><b>${esc(kratko(v.kada))}</b><br>${esc(v.ime)}</summary><div class="telo">${esc(v.od)} → ${esc(v.do)}${v.povratak?" (povratna)":""}<br>${v.vozac?`Vozač: ${esc(v.vozac)}<br>`:""}${v.razlog?`<span class="g">Razlog: ${esc(v.razlog)}</span><br>`:""}<button onclick="ponovi(${i})">🔁 Ponovi</button> ${["cek","pot","hit","pre"].includes(v.st)?`<button onclick="radnja('zahtev-otkazi',${v.id},'Otkazati vožnju?')">✖ Otkaži</button>`:`<button onclick="radnja('zahtev-sakrij',${v.id},'Obrisati iz liste?')">🗑 Obriši</button>`}</div></details>`;
+m.addEventListener("toggle",e=>{const id=e.target.dataset?.id;if(id)e.target.open?otvorene.add(id):otvorene.delete(id)},true);
+const uIstoriji=v=>["zav","otk"].includes(v.st)||(v.st==="odb"&&v.kada.slice(0,10)<za(0).slice(0,10));
+function izborTaba(t){tab=t;pocetna()}
 
-function pocetna(){m.innerHTML=`<div class="k"><b>1. Zakažite → 2. Mi potvrdimo → 3. Dolazimo</b></div>
-<button class="v" onclick="nova()">➕ Zakaži vožnju<small>za sutra ili kasnije</small></button>
-<button class="h" onclick="nova(true)">🚨 Hitan transport<small>vozilo nam treba odmah</small></button>
-<p class="g">Ako je život ugrožen, zovite 194.</p><h2>Predstojeće vožnje</h2><p><small id="provera">v3 · status se sam osvežava</small></p>`+voznje.map(kartica).join("")}
+function pocetna(){const lista=voznje.map((v,i)=>[v,i]).filter(([v])=>uIstoriji(v)===(tab==="stare"));
+if(tab==="nove")lista.sort((a,b)=>a[0].kada.localeCompare(b[0].kada));
+m.innerHTML=`<div class="dugmad" id="pocetna"><button class="v" onclick="nova()">➕ Zakaži<small>za sutra ili kasnije</small></button><button class="h" onclick="nova(true)">🚨 Hitno<small>vozilo nam treba odmah</small></button></div>
+<div class="sos">Životna ugroženost? Odmah 194.</div>
+<div class="tabovi"><button class="${tab==="nove"?"da":""}" onclick="izborTaba('nove')">Predstojeće</button><button class="${tab==="stare"?"da":""}" onclick="izborTaba('stare')">Istorija</button></div>`
++(lista.map(([v,i])=>kartica(v,i)).join("")||`<div class="k"><small>${tab==="nove"?"Nema zakazanih vožnji.":"Istorija je prazna."}</small></div>`)
++`<small id="provera">v4 · status se sam osvežava</small>`}
 function nova(hitno){if(klijent.istekla)return prozor("<p>Pretplata je istekla. Pozovite nas.</p>",[["U redu"]]);f={hitno,od:klijent.adresa||klijent.naziv,op:[],up:[]};korak=1;forma()}
 function ponovi(i){f={...voznje[i],kada:"",hitno:false,op:voznje[i].op||[],up:voznje[i].up||[]};korak=1;forma()}
 
@@ -69,11 +91,11 @@ m.querySelectorAll("[data-sat]").forEach(b=>b.onclick=()=>postaviTermin((f.kada|
 m.querySelectorAll("[data-mesto]").forEach(b=>b.onclick=()=>{sacuvaj();f.do=b.dataset.mesto;f.dlat=f.dlon=0;forma()});
 if($("datum")){$("datum").onchange=e=>{const d=uIso(e.target.value);postaviTermin(d,$("sat").value);if(!d)$("gr").textContent="Upišite datum kao dan.mesec.godina, npr. 15.01.2027."};$("sat").onchange=e=>postaviTermin(uIso($("datum").value),e.target.value)}}
 const deo1=()=>(f.hitno?"":termin())+polje("od","Adresa polaska")+`<label>Kuda?</label>`+cipovi("mesto",MESTA.map(x=>[x.split(",")[0],x]),f.do)+polje("do","Odredište (ili upišite drugu adresu)")+(f.hitno?"":`<div class="c" style="margin-top:12px"><label><input type="checkbox" id="pov" ${f.povratak?"checked":""}>Povratna vožnja</label></div>`);
-const deo2=()=>polje("ime","Ime i prezime pacijenta")+polje("tel","Telefon pacijenta (ako ima)","tel")+polje("osoba","Koga da zovemo? (pratilac ili sestra)")+polje("tel2","Njegov / njen telefon *","tel")+polje("zakazao","Ko zakazuje (vaše ime)");
+const deo2=()=>`<div class="f">`+polje("ime","Ime i prezime pacijenta")+polje("tel","Telefon pacijenta (ako ima)","tel")+polje("osoba","Koga da zovemo? (pratilac ili sestra)")+polje("tel2","Njegov / njen telefon *","tel")+polje("zakazao","Ko zakazuje (vaše ime)")+"</div>";
 const deo3=()=>`<label>Šta sanitet mora da ima</label>${kvadr("op",OPREMA)}<label>Upozorenja za ekipu</label>${kvadr("up",UPOZ)}<label>Kratka napomena<textarea data-k="nap" maxlength="200" placeholder="Npr. alergija na penicilin, kiseonik 3 L/min">${esc(f.nap)}</textarea></label>`;
 
 function forma(){const h=f.hitno;
-m.innerHTML=`<h2>${h?"🚨 Hitan transport":["Kada i gde","Pacijent","Oprema"].map((n,i)=>i===korak-1?"● "+n:n).join(" → ")}</h2><div class="k">${h?deo1()+deo2()+deo3():[deo1,deo2,deo3][korak-1]()}</div><p class="g" id="gr"></p>
+m.innerHTML=`${h?'<div class="sos">Životna ugroženost? Odmah 194.</div>':""}<h2>${h?"🚨 Hitan transport":["Kada i gde","Pacijent","Oprema"].map((n,i)=>i===korak-1?"● "+n:n).join(" → ")}</h2><div class="k">${h?deo1()+deo2()+deo3():[deo1,deo2,deo3][korak-1]()}</div><p class="g" id="gr"></p>
 <div class="red"><button onclick="sacuvaj();${!h&&korak>1?"korak--;forma()":"pocetna()"}">← Nazad</button><button class="${h?"h":"v"}" style="margin:0" onclick="dalje()">${h?"POŠALJI HITNO":korak<3?"Dalje →":"Pregled"}</button></div>`;veziDugmad()}
 function sacuvaj(){m.querySelectorAll("[data-k]").forEach(e=>f[e.dataset.k]=e.value.trim());
 for(const k of ["op","up"]){if(m.querySelector(`[data-l=${k}]`))f[k]=[...m.querySelectorAll(`[data-l=${k}]:checked`)].map(e=>e.value)}
@@ -122,14 +144,14 @@ if(t){try{const r=await zovi({akcija:"sesija",token:t});if(r.ok)return udjiKao(r
 // Status se sam osvežava dok je otvorena početna
 let otisakListe="";
 async function tihoOsvezi(){
-const naPocetnoj=()=>[...m.querySelectorAll("h2")].some(h=>h.textContent==="Predstojeće vožnje");
+const naPocetnoj=()=>!!$("pocetna");
 if(!naPocetnoj())return;
 try{const r=await zovi({akcija:"zahtev-moji",token:token()});if(!r.ok||!naPocetnoj())return;
-const novo=JSON.stringify(r.lista.map(z=>[z.id,z.status,z.razlog]));const p=$("provera");if(p)p.textContent="v3 · provereno u "+new Date().toLocaleTimeString("sr-Latn-RS");
+const novo=JSON.stringify(r.lista.map(z=>[z.id,z.status,z.razlog]));const p=$("provera");if(p)p.textContent="v4 · provereno u "+new Date().toLocaleTimeString("sr-Latn-RS");
 if(novo===otisakListe)return;otisakListe=novo;
 voznje=r.lista.map(mapiraj);
 const y=scrollY,t=$("provera").textContent;pocetna();$("provera").textContent=t;scrollTo(0,y)}
-catch(e){const p=$("provera");if(p)p.textContent="v3 · nema veze sa serverom"}}
+catch(e){const p=$("provera");if(p)p.textContent="v4 · nema veze sa serverom"}}
 setInterval(tihoOsvezi,10000);
 document.addEventListener("visibilitychange",tihoOsvezi);
 window.addEventListener("focus",tihoOsvezi);
