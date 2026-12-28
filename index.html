@@ -47,7 +47,7 @@ const ST={cek:"Čeka potvrdu",pot:"Potvrđeno",odb:"Odbijeno",hit:"Poslato voza�
 function prozor(html,dugmad){$("tekst").innerHTML=html;$("dugmad").replaceChildren(...dugmad.map(([t,fn,kl])=>{const b=document.createElement("button");b.textContent=t;b.className=kl||"";b.onclick=()=>{$("prozor").style.display="none";fn&&fn()};return b}));$("prozor").style.display="grid"}
 let tab="nove";const otvorene=new Set();
 const kratko=k=>k.slice(8,10)+"."+k.slice(5,7)+". "+k.slice(11);
-const kartica=(v,i)=>`<details class="k" data-id="${v.id}" ${otvorene.has(String(v.id))?"open":""}><summary><span class="s ${v.st==="hit"?"odb":v.st}">${ST[v.st]}</span><b>${esc(kratko(v.kada))}</b><br>${esc(v.ime)}</summary><div class="telo">${esc(v.od)} → ${esc(v.do)}${v.povratak?" (povratna)":""}<br>${v.vozac?`Vozač: ${esc(v.vozac)}<br>`:""}${v.razlog?`<span class="g">Razlog: ${esc(v.razlog)}</span><br>`:""}<button onclick="ponovi(${i})">🔁 Ponovi</button> ${["cek","pot","hit","pre"].includes(v.st)?`<button onclick="radnja('zahtev-otkazi',${v.id},'Otkazati vožnju?')">✖ Otkaži</button>`:`<button onclick="radnja('zahtev-sakrij',${v.id},'Obrisati iz liste?')">🗑 Obriši</button>`}</div></details>`;
+const kartica=(v,i)=>`<details class="k" data-id="${v.id}" ${otvorene.has(String(v.id))?"open":""}><summary><span class="s ${v.st==="hit"?"odb":v.st}">${ST[v.st]}</span><b>${esc(kratko(v.kada))}</b><br>${esc(v.ime)}</summary><div class="telo">${esc(v.od)} → ${esc(v.do)}${v.povratak?" (povratna)":""}<br>${v.vozac?`Vozač: ${esc(v.vozac)}<br>`:""}${v.razlog?`<span class="g">Razlog: ${esc(v.razlog)}</span><br>`:""}<button onclick="ponovi(${i})">🔁 Ponovi</button> ${["cek","pot","hit","pre"].includes(v.st)?`<button onclick="radnja('zahtev-otkazi',${v.id},'Otkazati vožnju?')">✖ Otkaži</button>`:v.st==="zav"?"":`<button onclick="radnja('zahtev-sakrij',${v.id},'Obrisati iz liste?')">🗑 Obriši</button>`}</div></details>`;
 m.addEventListener("toggle",e=>{const id=e.target.dataset?.id;if(id)e.target.open?otvorene.add(id):otvorene.delete(id)},true);
 const uIstoriji=v=>["zav","otk"].includes(v.st)||(v.st==="odb"&&v.kada.slice(0,10)<za(0).slice(0,10));
 function izborTaba(t){tab=t;pocetna()}
@@ -58,7 +58,7 @@ m.innerHTML=`<div class="dugmad" id="pocetna"><button class="v" onclick="nova()"
 <div class="sos">Životna ugroženost? Odmah 194.</div>
 <div class="tabovi"><button class="${tab==="nove"?"da":""}" onclick="izborTaba('nove')">Predstojeće</button><button class="${tab==="stare"?"da":""}" onclick="izborTaba('stare')">Istorija</button></div>`
 +(lista.map(([v,i])=>kartica(v,i)).join("")||`<div class="k"><small>${tab==="nove"?"Nema zakazanih vožnji.":"Istorija je prazna."}</small></div>`)
-+`<small id="provera">v4 · status se sam osvežava</small>`}
++`<small id="provera">v5 · status se sam osvežava</small>`}
 function nova(hitno){if(klijent.istekla)return prozor("<p>Pretplata je istekla. Pozovite nas.</p>",[["U redu"]]);f={hitno,od:klijent.adresa||klijent.naziv,op:[],up:[]};korak=1;forma()}
 function ponovi(i){f={...voznje[i],kada:"",hitno:false,op:voznje[i].op||[],up:voznje[i].up||[]};korak=1;forma()}
 
@@ -147,11 +147,11 @@ async function tihoOsvezi(){
 const naPocetnoj=()=>!!$("pocetna");
 if(!naPocetnoj())return;
 try{const r=await zovi({akcija:"zahtev-moji",token:token()});if(!r.ok||!naPocetnoj())return;
-const novo=JSON.stringify(r.lista.map(z=>[z.id,z.status,z.razlog]));const p=$("provera");if(p)p.textContent="v4 · provereno u "+new Date().toLocaleTimeString("sr-Latn-RS");
+const novo=JSON.stringify(r.lista.map(z=>[z.id,z.status,z.razlog]));const p=$("provera");if(p)p.textContent="v5 · provereno u "+new Date().toLocaleTimeString("sr-Latn-RS");
 if(novo===otisakListe)return;otisakListe=novo;
 voznje=r.lista.map(mapiraj);
 const y=scrollY,t=$("provera").textContent;pocetna();$("provera").textContent=t;scrollTo(0,y)}
-catch(e){const p=$("provera");if(p)p.textContent="v4 · nema veze sa serverom"}}
+catch(e){const p=$("provera");if(p)p.textContent="v5 · nema veze sa serverom"}}
 setInterval(tihoOsvezi,10000);
 document.addEventListener("visibilitychange",tihoOsvezi);
 window.addEventListener("focus",tihoOsvezi);
